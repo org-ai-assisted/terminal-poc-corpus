@@ -56,6 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: secure-terminal/secure-terminal
+          ref: ai
           path: _secure-terminal
           persist-credentials: false
       - name: Install dependencies
@@ -70,31 +71,31 @@ jobs:
             python3-yaml python3-jsonschema python3-pytest \
             build-essential libtool-bin perl pkg-config
       - name: Validate the corpus (schema + sanitization lint)
-        run: python3 tools/validate.py
+        run: ./tools/validate.py
       - name: index.json is up to date with the PoC metadata
         run: |
-          python3 tools/build_index.py > /tmp/index.expected.json
+          ./tools/build_index.py > /tmp/index.expected.json
           diff -u index.json /tmp/index.expected.json \
-            || { echo "index.json is stale: run 'python3 tools/build_index.py > index.json'"; exit 1; }
+            || { echo "index.json is stale: run './tools/build_index.py > index.json'"; exit 1; }
       - name: Positive control + adversarial corpus test
         env:
           SECURE_TERMINAL_REPO: ${{ github.workspace }}/_secure-terminal
           QT_QPA_PLATFORM: offscreen
         run: |
-          python3 harness/run.py --self-test
-          python3 harness/adversarial.py --self-test
-          python3 harness/adversarial.py
+          ./harness/run.py --self-test
+          ./harness/adversarial.py --self-test
+          ./harness/adversarial.py
       - name: Corpus-coverage audit (every schema class has a real-effect oracle)
         env:
           SECURE_TERMINAL_REPO: ${{ github.workspace }}/_secure-terminal
           QT_QPA_PLATFORM: offscreen
         run: |
-          python3 harness/coverage_audit.py --canary
-          python3 harness/coverage_audit.py
+          ./harness/coverage_audit.py --canary
+          ./harness/coverage_audit.py
       - name: Acquire reviewed conformance suites (pinned SHAs) + run conformance
         env:
           SECURE_TERMINAL_REPO: ${{ github.workspace }}/_secure-terminal
           QT_QPA_PLATFORM: offscreen
         run: |
           ./conformance/acquire.sh --for-tests
-          python3 harness/conformance.py
+          ./harness/conformance.py
